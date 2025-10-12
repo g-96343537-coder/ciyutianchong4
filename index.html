@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>一年级语文趣味练习 · 梦幻柔彩背景版</title>
+<style>
+  :root{
+    --card-bg: rgba(255,255,255,0.95);
+    --text:#4a2c2a;
+    --blue:#64b5f6;
+    --green:#81c784;
+    --red:#e57373;
+  }
+  body{
+    margin:0;padding:0;
+    font-family:'Ma Shan Zheng','Comic Neue','Microsoft YaHei',sans-serif;
+    background-size:cover;background-position:center;
+    transition:background 1s ease;
+    color:var(--text);
+    min-height:100vh;
+  }
+  h1{text-align:center;color:#ff7043;text-shadow:2px 2px 0 #ffe0b2;margin:16px 0 6px;font-size:2rem}
+  .wrap{max-width:820px;margin:auto;padding:12px}
+  .card{
+    background:var(--card-bg);
+    border-radius:20px;
+    padding:18px;
+    margin:16px auto;
+    box-shadow:0 10px 30px rgba(0,0,0,0.1);
+    transition:transform 260ms ease;
+  }
+  .card:hover{transform:translateY(-6px)}
+  .q{font-size:1.3rem;margin-bottom:12px}
+  .choices{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .choice{
+    min-width:120px;
+    padding:10px 16px;
+    border:none;border-radius:16px;
+    font-size:1rem;
+    cursor:pointer;
+    color:#3e2723;
+    background:linear-gradient(to bottom,#fff3e0,#ffe0b2);
+    box-shadow:0 6px 0 rgba(0,0,0,0.12);
+    transition:transform .2s, background .2s;
+  }
+  .choice:hover{transform:translateY(-3px)}
+  .choice.selected{background:linear-gradient(to bottom,#bbdefb,#64b5f6);color:#0d47a1}
+  .choice.correct{background:linear-gradient(to bottom,#a5d6a7,#66bb6a);color:#1b5e20}
+  .choice.wrong{background:linear-gradient(to bottom,#ef9a9a,#e57373);color:#b71c1c}
+  .pager{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+  .btn{padding:10px 16px;border:none;border-radius:14px;cursor:pointer;font-weight:700;box-shadow:0 5px 0 rgba(0,0,0,0.1)}
+  .btn.primary{background:linear-gradient(to bottom,#ffab91,#ff7043);color:#401400}
+  .btn.secondary{background:linear-gradient(to bottom,#90caf9,#42a5f5);color:#042a3a}
+  .btn.hidden{opacity:0;pointer-events:none;transform:translateY(10px)}
+  .meta{font-size:1rem;color:#5d4037}
+  .result{margin-top:10px;font-weight:bold;font-size:1.1rem}
+  @keyframes flashGreen{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+  .correct-flash{animation:flashGreen 700ms ease;}
+</style>
+</head>
+<body>
+  <h1>🌈 梦幻柔彩 · 一年级语文趣味练习</h1>
+  <div class="wrap">
+    <div id="pageArea"></div>
+    <div class="pager">
+      <button id="prev" class="btn secondary">⬅ 上一页</button>
+      <div class="meta">第 <span id="pageNum">1</span> 页 · 已答 <span id="answered">0</span>/50</div>
+      <button id="next" class="btn secondary hidden">下一页 ➡</button>
+    </div>
+    <div class="result" id="score">🌟 正确：0 / 已答：0</div>
+  </div>
+
+<script>
+const questions = [
+  {q:'那个关于友谊的故事蕴含着深刻的______。',o:['刚巧','道理','宝贝'],a:1},
+  {q:'太阳从东方慢慢地______来了。',o:['踢球','抱着','升起'],a:2},
+  {q:'妈妈紧紧地______着怀里的孩子。',o:['奶奶','抱着','休息'],a:1},
+  {q:'弟弟在公园里高兴地______。',o:['踢球','茶杯','升起'],a:0},
+  {q:'老师给我们讲了许多做人的______。',o:['因为','道理','宝贝'],a:1},
+  {q:'他今天______路过我的家，所以我们一起吃了饭。',o:['刚巧','升起','休息'],a:0},
+  {q:'这个小狗是我最心爱的______。',o:['茶杯','宝贝','踢球'],a:1},
+  {q:'______下雨了，所以我们取消了野餐计划。',o:['刚巧','因为','奶奶'],a:1},
+  {q:'跑了这么久，我们应该停下来______一下了。',o:['休息','道理','抱着'],a:0},
+  {q:'请你帮我把桌上的______递给我。',o:['宝贝','升起','茶杯'],a:2}
+];
+
+const PER_PAGE = 5;
+const totalPages = Math.ceil(questions.length / PER_PAGE);
+const pageBg = [
+  'https://wallpapercave.com/wp/wp6938327.jpg',
+  'https://wallpapercave.com/wp/YEJCt7x.jpg',
+  'https://wallpaperaccess.com/full/1544214.jpg',
+  'https://www.pixelstalk.net/wp-content/uploads/2016/05/Kids-wallpaper-images-hd-pictures.jpg'
+];
+
+let page = 1;
+const answers = Array(questions.length).fill(null);
+const selected = Array(questions.length).fill(null);
+const viewed = Array(totalPages).fill(false);
+
+const pageNumEl=document.getElementById('pageNum');
+const answeredEl=document.getElementById('answered');
+const scoreEl=document.getElementById('score');
+const pageArea=document.getElementById('pageArea');
+const nextBtn=document.getElementById('next');
+const prevBtn=document.getElementById('prev');
+
+function applyBackground(){
+  const idx=(page-1)%pageBg.length;
+  document.body.style.backgroundImage=`linear-gradient(rgba(255,255,255,0.2),rgba(255,255,255,0.2)),url(${pageBg[idx]})`;
+}
+
+function render(){
+  applyBackground();
+  pageNumEl.textContent=page;
+  const start=(page-1)*PER_PAGE;
+  const end=Math.min(start+PER_PAGE,questions.length);
+  pageArea.innerHTML='';
+
+  for(let i=start;i<end;i++){
+    const q=questions[i];
+    const card=document.createElement('div');
+    card.className='card';
+    const qText=document.createElement('div');
+    qText.className='q';
+    qText.textContent=`${i-start+1}. ${q.q}`;
+    card.appendChild(qText);
+
+    const opts=document.createElement('div');
+    opts.className='choices';
+    q.o.forEach((opt,idx)=>{
+      const b=document.createElement('button');
+      b.className='choice';
+      b.textContent=opt;
+      if(selected[i]===idx) b.classList.add('selected');
+      b.addEventListener('click',()=>{
+        if(viewed[page-1]) return;
+        selected[i]=idx;
+        opts.querySelectorAll('.choice').forEach(c=>c.classList.remove('selected'));
+        b.classList.add('selected');
+        checkPageComplete();
+      });
+      opts.appendChild(b);
+    });
+    card.appendChild(opts);
+    pageArea.appendChild(card);
+  }
+
+  prevBtn.disabled=(page===1);
+  prevBtn.style.opacity=page===1?0.5:1;
+  nextBtn.classList.toggle('hidden',!viewed[page-1] && !isPageCompleted(page));
+  updateStats();
+}
+
+function updateStats(){
+  const count=selected.filter(v=>v!==null).length;
+  answeredEl.textContent=count;
+}
+
+function isPageCompleted(p){
+  const start=(p-1)*PER_PAGE;
+  const end=Math.min(start+PER_PAGE,questions.length);
+  for(let i=start;i<end;i++) if(selected[i]===null) return false;
+  return true;
+}
+
+function checkPageComplete(){
+  if(isPageCompleted(page) && !viewed[page-1]){
+    checkAnswers();
+  }
+}
+
+function checkAnswers(){
+  const start=(page-1)*PER_PAGE;
+  const end=Math.min(start+PER_PAGE,questions.length);
+  let correct=0;
+  for(let i=start;i<end;i++){
+    const q=questions[i];
+    const chosen=selected[i];
+    const card=pageArea.children[i-start];
+    const opts=card.querySelectorAll('.choice');
+    opts.forEach(btn=>btn.disabled=true);
+    if(chosen===q.a){
+      opts[chosen].classList.add('correct');
+      correct++;
+    }else{
+      opts[chosen].classList.add('wrong');
+      opts[q.a].classList.add('correct-flash');
+      setTimeout(()=>{opts[q.a].classList.remove('correct-flash');opts[q.a].classList.add('correct');},700);
+    }
+    answers[i]=chosen===q.a;
+  }
+  viewed[page-1]=true;
+  updateScore();
+  if(page<totalPages) setTimeout(()=>nextBtn.classList.remove('hidden'),1500);
+}
+
+function updateScore(){
+  const correctCount=answers.filter(v=>v===true).length;
+  const answeredCount=selected.filter(v=>v!==null).length;
+  scoreEl.textContent=`🌟 正确：${correctCount} / 已答：${answeredCount}`;
+}
+
+nextBtn.addEventListener('click',()=>{if(page<totalPages){page++;render();}});
+prevBtn.addEventListener('click',()=>{if(page>1){page--;render();}});
+render();
+</script>
+</body>
+</html>
